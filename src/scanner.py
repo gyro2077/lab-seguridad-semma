@@ -30,6 +30,10 @@ EXCLUDE_DIRS = {
 }
 
 
+EXCLUDE_FILES = {
+    "scanner.py",  # no analizar al propio escáner
+}
+
 def load_model():
     """
     Carga el modelo Random Forest entrenado en el notebook 02.
@@ -87,7 +91,7 @@ def compute_metrics_for_file(file_path: Path):
 def find_python_files(target_dir: Path):
     """
     Recorre recursivamente target_dir y devuelve una lista de paths .py
-    excluyendo directorios no deseados.
+    excluyendo directorios y archivos no deseados.
     """
     py_files = []
 
@@ -96,7 +100,7 @@ def find_python_files(target_dir: Path):
         dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
 
         for name in files:
-            if name.endswith(".py"):
+            if name.endswith(".py") and name not in EXCLUDE_FILES:
                 py_files.append(Path(root) / name)
 
     return py_files
@@ -155,8 +159,12 @@ def main():
         loc, v_g, branch_count = metrics
 
         # Vector de entrada en el mismo orden que entrenamos: [loc, v(g), branchCount]
-        X = np.array([[loc, v_g, branch_count]])
+        X = pd.DataFrame(
+            [[loc, v_g, branch_count]],
+            columns=["loc", "v(g)", "branchCount"]
+        )
         proba = model.predict_proba(X)[0, 1]
+
         pred = int(proba >= threshold)
 
         results.append(
