@@ -1,0 +1,43 @@
+name: Security Scan (SEMMA RandomForest)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  security_scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install radon scikit-learn joblib pandas
+
+      # IMPORTANTE: el modelo debe estar versionado en el repo
+      # en la ruta models/jm1_random_forest.pkl
+      - name: Verificar modelo
+        run: |
+          if [ ! -f "models/jm1_random_forest.pkl" ]; then
+            echo "Modelo jm1_random_forest.pkl no encontrado en models/"
+            exit 1
+          fi
+          ls -R
+
+      - name: Run security scanner
+        env:
+          VULN_THRESHOLD: "0.4"  # mismo umbral que ajustaste en el notebook
+          TARGET_DIR: "."        # analiza todo el repo (excepto EXCLUDE_DIRS)
+        run: |
+          python src/scanner.py
